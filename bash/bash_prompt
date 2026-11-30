@@ -1,0 +1,69 @@
+
+# ============================================================
+# Nord-inspired Bash prompt
+# ============================================================
+
+# Nord color palette
+_PROMPT_NORD_BLUE='\[\e[38;5;110m\]'
+_PROMPT_NORD_CYAN='\[\e[38;5;109m\]'
+_PROMPT_NORD_TEAL='\[\e[38;5;108m\]'
+_PROMPT_NORD_GREY='\[\e[38;5;245m\]'
+_PROMPT_NORD_WHITE='\[\e[38;5;253m\]'
+_PROMPT_NORD_AMBER='\[\e[38;5;179m\]'
+_PROMPT_NORD_RED='\[\e[38;5;167m\]'
+_PROMPT_RESET='\[\e[0m\]'
+
+# Powerline-style separator
+_PROMPT_SEPARATOR=""
+
+# Refresh prompt information before each command
+__bash_prompt_update() {
+    local last_status=$?
+
+    PROMPT_GIT=""
+    PROMPT_HOST=""
+    PROMPT_STATUS=""
+
+    # Previous command status
+    if (( last_status != 0 )); then
+        PROMPT_STATUS="${_PROMPT_NORD_RED}✘ ${last_status}${_PROMPT_RESET} "
+    fi
+
+    # Git branch and working tree status
+    if git rev-parse --is-inside-work-tree &>/dev/null; then
+        local branch
+        local changes
+        local indicator
+
+        branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null)
+        [[ -z "$branch" ]] && branch=$(git rev-parse --short HEAD 2>/dev/null)
+
+        changes=$(git status --porcelain --untracked-files=normal 2>/dev/null)
+
+        if [[ -n "$changes" ]]; then
+            indicator="${_PROMPT_NORD_AMBER}●"
+        else
+            indicator="${_PROMPT_NORD_TEAL}✓"
+        fi
+
+        PROMPT_GIT="${_PROMPT_NORD_GREY}${_PROMPT_SEPARATOR}${_PROMPT_RESET} "
+        PROMPT_GIT+="${_PROMPT_NORD_TEAL}${branch}${_PROMPT_RESET} "
+        PROMPT_GIT+="${indicator}${_PROMPT_RESET}"
+    fi
+
+    # Show hostname only during SSH sessions
+    if [[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}" ]]; then
+        PROMPT_HOST="${_PROMPT_NORD_GREY}${_PROMPT_SEPARATOR}${_PROMPT_RESET} "
+        PROMPT_HOST+="${_PROMPT_NORD_BLUE}${HOSTNAME%%.*}${_PROMPT_RESET}"
+    fi
+}
+
+# Build prompt
+PS1="${_PROMPT_NORD_BLUE}\w${_PROMPT_RESET}"
+PS1+=' ${PROMPT_GIT}${PROMPT_HOST}'
+PS1+=$'\n'
+PS1+='${PROMPT_STATUS}'
+PS1+="${_PROMPT_NORD_CYAN}❯${_PROMPT_RESET} "
+
+# Preserve any existing PROMPT_COMMAND
+PROMPT_COMMAND="__bash_prompt_update${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
