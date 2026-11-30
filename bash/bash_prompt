@@ -1,24 +1,13 @@
 
 # ============================================================
 # Nord-inspired Bash prompt
+# Minimal design, no separators
 # ============================================================
 
-# Nord color palette
-_PROMPT_NORD_BLUE='\[\e[38;5;110m\]'
-_PROMPT_NORD_CYAN='\[\e[38;5;109m\]'
-_PROMPT_NORD_TEAL='\[\e[38;5;108m\]'
-_PROMPT_NORD_GREY='\[\e[38;5;245m\]'
-_PROMPT_NORD_WHITE='\[\e[38;5;253m\]'
-_PROMPT_NORD_AMBER='\[\e[38;5;179m\]'
-_PROMPT_NORD_RED='\[\e[38;5;167m\]'
-_PROMPT_RESET='\[\e[0m\]'
-
-# Powerline-style separator
-_PROMPT_SEPARATOR=""
-
-# Refresh prompt information before each command
 __bash_prompt_update() {
     local last_status=$?
+    local branch=""
+    local changes=""
 
     PROMPT_GIT=""
     PROMPT_HOST=""
@@ -26,44 +15,66 @@ __bash_prompt_update() {
 
     # Previous command status
     if (( last_status != 0 )); then
-        PROMPT_STATUS="${_PROMPT_NORD_RED}✘ ${last_status}${_PROMPT_RESET} "
+        PROMPT_STATUS="${last_status}"
     fi
 
     # Git branch and working tree status
     if git rev-parse --is-inside-work-tree &>/dev/null; then
-        local branch
-        local changes
-        local indicator
-
         branch=$(git symbolic-ref --quiet --short HEAD 2>/dev/null)
         [[ -z "$branch" ]] && branch=$(git rev-parse --short HEAD 2>/dev/null)
 
         changes=$(git status --porcelain --untracked-files=normal 2>/dev/null)
 
         if [[ -n "$changes" ]]; then
-            indicator="${_PROMPT_NORD_AMBER}●"
+            PROMPT_GIT="${branch} ●"
         else
-            indicator="${_PROMPT_NORD_TEAL}✓"
+            PROMPT_GIT="${branch} ✓"
         fi
-
-        PROMPT_GIT="${_PROMPT_NORD_GREY}${_PROMPT_SEPARATOR}${_PROMPT_RESET} "
-        PROMPT_GIT+="${_PROMPT_NORD_TEAL}${branch}${_PROMPT_RESET} "
-        PROMPT_GIT+="${indicator}${_PROMPT_RESET}"
     fi
 
-    # Show hostname only during SSH sessions
+    # SSH hostname
     if [[ -n "${SSH_CONNECTION:-}${SSH_TTY:-}" ]]; then
-        PROMPT_HOST="${_PROMPT_NORD_GREY}${_PROMPT_SEPARATOR}${_PROMPT_RESET} "
-        PROMPT_HOST+="${_PROMPT_NORD_BLUE}${HOSTNAME%%.*}${_PROMPT_RESET}"
+        PROMPT_HOST="${HOSTNAME%%.*}"
     fi
 }
 
-# Build prompt
-PS1="${_PROMPT_NORD_BLUE}\w${_PROMPT_RESET}"
-PS1+=' ${PROMPT_GIT}${PROMPT_HOST}'
-PS1+=$'\n'
-PS1+='${PROMPT_STATUS}'
-PS1+="${_PROMPT_NORD_CYAN}❯${_PROMPT_RESET} "
+# ============================================================
+# Nord color palette
+# ============================================================
 
-# Preserve any existing PROMPT_COMMAND
+# Polar Night / Frost
+_NORD_BLUE='\[\e[38;5;110m\]'
+_NORD_CYAN='\[\e[38;5;109m\]'
+_NORD_TEAL='\[\e[38;5;108m\]'
+_NORD_GREY='\[\e[38;5;245m\]'
+
+# Aurora
+_NORD_AMBER='\[\e[38;5;179m\]'
+_NORD_RED='\[\e[38;5;167m\]'
+
+_NORD_RESET='\[\e[0m\]'
+
+# ============================================================
+# Prompt layout
+# ============================================================
+
+# First line: directory, Git branch and hostname
+PS1="${_NORD_BLUE}\w${_NORD_RESET}"
+PS1+='  '
+PS1+="${_NORD_TEAL}\${PROMPT_GIT}${_NORD_RESET}"
+PS1+='  '
+PS1+="${_NORD_GREY}\${PROMPT_HOST}${_NORD_RESET}"
+
+# Second line: error status and input marker
+PS1+='\n'
+PS1+="${_NORD_RED}\${PROMPT_STATUS:+✘ \${PROMPT_STATUS}}${_NORD_RESET}"
+PS1+="${_NORD_CYAN}❯ ${_NORD_RESET}"
+
+# ============================================================
+# Refresh prompt before every command
+# ============================================================
+
+# Preserve existing PROMPT_COMMAND
 PROMPT_COMMAND="__bash_prompt_update${PROMPT_COMMAND:+; $PROMPT_COMMAND}"
+
+
